@@ -1,39 +1,42 @@
-// Phase 1: plain fetch, one request per watchlisted movie, straight in the
-// component. Obviously inefficient — that's not the lesson yet.
+// Phase 3: one query per watchlisted movie via useQueries, instead of a
+// manual Promise.all in useEffect. Still one request per saved id.
 
 import { Ionicons } from "@expo/vector-icons";
+import { useQueries } from "@tanstack/react-query";
 import { router } from "expo-router";
-import { useEffect, useState } from "react";
-import { FlatList, Image, Pressable, StyleSheet, Text, View } from "react-native";
+import {
+  ActivityIndicator,
+  FlatList,
+  Image,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 
 import { getMovieDetail } from "@/features/movies/api/getMovieDetail";
-import { Movie } from "@/features/movies/types";
 
 import { useWatchlist } from "../context/watchlist";
 
 export default function WatchlistScreen() {
   const { movieIds } = useWatchlist();
-  const [movies, setMovies] = useState<Movie[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
 
-  useEffect(() => {
-    if (movieIds.length === 0) {
-      setMovies([]);
-      setIsLoading(false);
-      return;
-    }
+  const results = useQueries({
+    queries: movieIds.map((id) => ({
+      queryKey: ["movie", String(id)],
+      queryFn: () => getMovieDetail(id),
+    })),
+  });
 
-    setIsLoading(true);
-    Promise.all(movieIds.map((id) => getMovieDetail(id))).then((results) => {
-      setMovies(results);
-      setIsLoading(false);
-    });
-  }, [movieIds]);
+  const isLoading = results.some((result) => result.isLoading);
+  const movies = results
+    .map((result) => result.data)
+    .filter((movie) => movie != null);
 
   if (isLoading) {
     return (
       <View style={styles.centered}>
-        <Text>Loading…</Text>
+        <ActivityIndicator color="#ffffff" size="large" />
       </View>
     );
   }
@@ -41,7 +44,9 @@ export default function WatchlistScreen() {
   if (movies.length === 0) {
     return (
       <View style={styles.centered}>
-        <Text>Nothing here yet. Add a movie from its detail screen.</Text>
+        <Text style={styles.emptyText}>
+          Nothing here yet. Add a movie from its detail screen.
+        </Text>
       </View>
     );
   }
@@ -49,21 +54,30 @@ export default function WatchlistScreen() {
   return (
     <View style={styles.container}>
       <View style={styles.titleRow}>
-        <Ionicons name="bookmark-outline" size={26} />
+        <Ionicons name="bookmark-outline" size={26} color="#ffffff" />
         <Text style={styles.title}>Watchlist</Text>
       </View>
       <FlatList
         data={movies}
         keyExtractor={(movie) => String(movie.id)}
         renderItem={({ item }) => (
-          <Pressable style={styles.card} onPress={() => router.push(`/${item.id}`)}>
+          <Pressable
+            style={styles.card}
+            onPress={() => router.push(`/${item.id}`)}
+          >
             <Image
-              source={{ uri: `https://image.tmdb.org/t/p/original${item.poster_path}` }}
+              source={{
+                uri: `https://image.tmdb.org/t/p/original${item.poster_path}`,
+              }}
               style={styles.poster}
             />
             <View style={styles.cardInfo}>
-              <Text numberOfLines={2}>{item.title}</Text>
-              <Text>⭐ {item.vote_average.toFixed(1)}</Text>
+              <Text numberOfLines={2} style={styles.cardText}>
+                {item.title}
+              </Text>
+              <Text style={styles.cardText}>
+                ⭐ {item.vote_average.toFixed(1)}
+              </Text>
             </View>
           </Pressable>
         )}
@@ -77,12 +91,14 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingTop: 60,
     paddingHorizontal: 16,
+    backgroundColor: "#200109",
   },
   centered: {
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 32,
+    backgroundColor: "#200109",
   },
   titleRow: {
     flexDirection: "row",
@@ -93,6 +109,10 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 28,
     fontWeight: "600",
+    color: "#ffffff",
+  },
+  emptyText: {
+    color: "#ffffff",
   },
   card: {
     flexDirection: "row",
@@ -108,5 +128,8 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: "center",
     gap: 4,
+  },
+  cardText: {
+    color: "#ffffff",
   },
 });

@@ -1,25 +1,16 @@
-import { Ionicons } from "@expo/vector-icons";
-import { Tabs } from "expo-router";
+import { Icon, Label, NativeTabs } from "expo-router/unstable-native-tabs";
 
 export default function TabLayout() {
   return (
-    <Tabs>
-      <Tabs.Screen
-        name="index"
-        options={{
-          title: "Home",
-          tabBarIcon: ({ color, size }) => <Ionicons name="film-outline" color={color} size={size} />,
-        }}
-      />
-      <Tabs.Screen
-        name="watchlist"
-        options={{
-          title: "Watchlist",
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="bookmark-outline" color={color} size={size} />
-          ),
-        }}
-      />
-    </Tabs>
+    <NativeTabs tintColor="#800020" >
+      <NativeTabs.Trigger name="index">
+        <Label>Home</Label>
+        <Icon src={require("@/assets/images/tabIcons/home.png")} />
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="watchlist">
+        <Label>Watchlist</Label>
+        <Icon src={require("@/assets/images/tabIcons/explore.png")} />
+      </NativeTabs.Trigger>
+    </NativeTabs>
   );
 }

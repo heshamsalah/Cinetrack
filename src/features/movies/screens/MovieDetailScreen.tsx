@@ -1,36 +1,39 @@
-// Phase 1: same plain pattern as PopularMoviesScreen — axios + useState +
-// useEffect, straight in the component.
+// Phase 3: fetch via TanStack Query instead of manual useEffect/useState.
 
 import MaskedView from "@react-native-masked-view/masked-view";
+import { useQuery } from "@tanstack/react-query";
 import { LinearGradient } from "expo-linear-gradient";
 import { useLocalSearchParams } from "expo-router";
-import { useEffect, useState } from "react";
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import {
+  Image,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 
 import { useWatchlist } from "@/features/watchlist/context/watchlist";
 
 import { getMovieDetail } from "../api/getMovieDetail";
-import { MovieDetail } from "../types";
 
 export default function MovieDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const [movie, setMovie] = useState<MovieDetail | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const {
+    data: movie,
+    isLoading,
+    error,
+  } = useQuery({
+    queryKey: ["movie", id],
+    queryFn: () => getMovieDetail(id),
+  });
   const { movieIds, addToWatchlist, removeFromWatchlist } = useWatchlist();
   const isWatchlisted = movieIds.includes(Number(id));
-
-  useEffect(() => {
-    getMovieDetail(id)
-      .then((data) => setMovie(data))
-      .catch((err) => setError(err.message))
-      .finally(() => setIsLoading(false));
-  }, [id]);
 
   if (isLoading) {
     return (
       <View style={styles.centered}>
-        <Text>Loading…</Text>
+        <Text style={styles.errorText}>Loading…</Text>
       </View>
     );
   }
@@ -38,41 +41,53 @@ export default function MovieDetailScreen() {
   if (error || !movie) {
     return (
       <View style={styles.centered}>
-        <Text>Something went wrong: {error}</Text>
+        <Text style={styles.errorText}>Something went wrong: {error?.message}</Text>
       </View>
     );
   }
 
   return (
-    <ScrollView>
+    <ScrollView style={styles.screen}>
       <Image
-        source={{ uri: `https://image.tmdb.org/t/p/original${movie.backdrop_path}` }}
+        source={{
+          uri: `https://image.tmdb.org/t/p/original${movie.backdrop_path}`,
+        }}
         style={styles.backdrop}
       />
       <View style={styles.content}>
         <MaskedView
           style={styles.titleMask}
-          maskElement={<Text style={styles.title}>{movie.title}</Text>}>
+          maskElement={<Text style={styles.title}>{movie.title}</Text>}
+        >
           <LinearGradient
-            colors={["#b90c0c", "#000000"]}
+            colors={["#800020", "#000000"]}
             start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 0 }}>
-            <Text style={[styles.title, styles.titleInvisible]}>{movie.title}</Text>
+            end={{ x: 1, y: 0 }}
+          >
+            <Text style={[styles.title, styles.titleInvisible]}>
+              {movie.title}
+            </Text>
           </LinearGradient>
         </MaskedView>
         <Text style={styles.meta}>{movie.runtime} min</Text>
-        <Text style={styles.meta}>{movie.genres.map((genre) => genre.name).join(", ")}</Text>
+        <Text style={styles.meta}>
+          {movie.genres.map((genre) => genre.name).join(", ")}
+        </Text>
 
         <Pressable
           style={styles.watchlistButtonWrapper}
           onPress={() =>
-            isWatchlisted ? removeFromWatchlist(movie.id) : addToWatchlist(movie.id)
-          }>
+            isWatchlisted
+              ? removeFromWatchlist(movie.id)
+              : addToWatchlist(movie.id)
+          }
+        >
           <LinearGradient
-            colors={["#b90c0c", "#000000"]}
+            colors={["#800020", "#000000"]}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 0 }}
-            style={styles.watchlistButton}>
+            style={styles.watchlistButton}
+          >
             <Text style={styles.watchlistButtonText}>
               {isWatchlisted ? "✓ In watchlist" : "+ Add to watchlist"}
             </Text>
@@ -86,10 +101,17 @@ export default function MovieDetailScreen() {
 }
 
 const styles = StyleSheet.create({
+  screen: {
+    backgroundColor: "#200109",
+  },
   centered: {
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
+    backgroundColor: "#200109",
+  },
+  errorText: {
+    color: "#ffffff",
   },
   backdrop: {
     width: "100%",
@@ -111,11 +133,12 @@ const styles = StyleSheet.create({
     opacity: 0,
   },
   meta: {
-    color: "#020101",
+    color: "#ffffff",
   },
   overview: {
     marginTop: 8,
     lineHeight: 22,
+    color: "#ffffff",
   },
   watchlistButtonWrapper: {
     alignSelf: "flex-start",

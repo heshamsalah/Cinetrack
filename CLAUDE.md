@@ -6,9 +6,9 @@ I am new to React Native.
 
 ## Stack
 
-- Expo SDK 57, React Native 0.86, React 19.2, TypeScript
+- Expo SDK 54, React Native 0.81, React 19.1, TypeScript
 - Expo Router (file-based routing) — routes live in `src/app/`
-- New Architecture + Hermes (mandatory as of SDK 55, nothing to configure)
+- New Architecture + Hermes (default since SDK 52, nothing to configure)
 - TanStack Query for server state, Zustand for client state — never mix the two
 - Reanimated v4 for animations
 

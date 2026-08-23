@@ -2,11 +2,11 @@
 // but the fetch waits 300ms after the last keystroke before firing.
 
 import { useQuery } from "@tanstack/react-query";
+import { Image } from "expo-image";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
-  Image,
   Pressable,
   StyleSheet,
   Text,
@@ -59,9 +59,12 @@ export default function SearchBar() {
             >
               <Image
                 source={{
-                  uri: `https://image.tmdb.org/t/p/original${movie.poster_path}`,
+                  uri: `https://image.tmdb.org/t/p/w92${movie.poster_path}`,
                 }}
                 style={styles.poster}
+                cachePolicy="memory-disk"
+                placeholder="#720101"
+                
               />
               <Text numberOfLines={2} style={styles.resultText}>
                 {movie.title}

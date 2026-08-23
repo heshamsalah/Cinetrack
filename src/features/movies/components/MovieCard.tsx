@@ -1,6 +1,10 @@
 // Phase 5: extracted from PopularMoviesScreen's renderItem so it can be memoized.
-import { memo } from "react";
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+// Phase 7: expo-image — right-sized URL (w185, not original), disk+memory cache,
+// placeholder while loading, and prefetching the detail backdrop so the
+// detail screen opens instantly when tapped.
+import { Image } from "expo-image";
+import { memo, useEffect } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { Movie } from "../types";
 
@@ -10,13 +14,23 @@ type Props = {
 };
 
 function MovieCard({ movie, onPress }: Props) {
+  // Prefetch the detail screen's backdrop while this card is on screen,
+  // so tapping it feels instant instead of showing its own placeholder.
+  useEffect(() => {
+    if (movie.backdrop_path) {
+      Image.prefetch(`https://image.tmdb.org/t/p/w780${movie.backdrop_path}`);
+    }
+  }, [movie.backdrop_path]);
+
   return (
     <Pressable style={styles.card} onPress={() => onPress(movie.id)}>
       <Image
         source={{
-          uri: `https://image.tmdb.org/t/p/original${movie.poster_path}`,
+          uri: `https://image.tmdb.org/t/p/w185${movie.poster_path}`,
         }}
         style={styles.poster}
+        cachePolicy="memory-disk"
+        placeholder="#3a0a1a"
       />
       <View style={styles.cardInfo}>
         <Text numberOfLines={2} style={styles.cardText}>

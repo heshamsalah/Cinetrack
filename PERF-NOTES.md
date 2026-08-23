@@ -1,4 +1,4 @@
-# PERF-NOTES.md — Phase 4
+# PERF-NOTES.md — Phase 4 + Phase 5
 
 ## Perf Monitor (dev mode, physical Android device)
 
@@ -36,3 +36,46 @@
 - JS FPS (55) dips slightly below UI FPS (60) while scrolling — points to JS-thread
   work (un-memoized row renders, O(n²) dedupe in PopularMoviesScreen) as the likely
   cost, not native rendering. Matches Phase 5's target.
+
+## Phase 5 — before/after
+
+### PopularMoviesScreen (movie list)
+
+- Before: `allResults`/`movies` (flatMap + dedupe) recalculated on every render,
+  not just on new data — including renders unrelated to the list (e.g. typing in
+  search). Dedupe used a nested `findIndex` inside `filter` — O(n²).
+- Before: `renderItem` returned inline JSX — not a component, so nothing could be
+  memoized. Every row rebuilt from scratch on every render, including rows whose
+  movie data hadn't changed.
+- After: `movies` computed inside `useMemo`, keyed on `data` — only recalculates
+  on an actual new page fetch. Dedupe rewritten with a `Set` — one pass, O(n).
+- After: row extracted to `MovieCard.tsx`, wrapped in `React.memo`. `onPress`
+  passed down via `useCallback` so the memo comparison actually holds (stable
+  prop reference). `onEndReached` also wrapped in `useCallback`.
+- Verified in Profiler: typing in the search box (state change confined to
+  SearchBar) no longer produces any `MovieCard` renders in the commit list —
+  only SearchBar's own small subtree shows up. Before this fix, unrelated state
+  changes could force the whole visible row set to re-render.
+
+### SearchBar (debounce)
+
+- Before: `onChangeText={setQuery}` fed directly into `useQuery`'s `queryKey`,
+  so every keystroke fired a new network request. Typing "interstellar" (12
+  letters) = 12 requests, confirmed via `console.log("fetching:", query)`.
+- After: added a second `debouncedQuery` state, updated 300ms after the last
+  keystroke via `useEffect` + `setTimeout` (cleanup cancels the pending timer on
+  each new keystroke). `TextInput` still binds to the raw `query` (typing still
+  feels instant); `useQuery` now keys off `debouncedQuery`.
+- After: typing "interstellar" at normal typing speed produces 1 request (once
+  typing pauses), down from 12 — confirmed via the same `console.log`.
+
+### Takeaway
+
+- The render-side fixes (memo, useCallback, useMemo) were "safe side" work —
+  React Compiler was already auto-memoizing at the component level (see Phase 4
+  notes on SearchBar), so on their own they weren't fixing a measured problem.
+  They matter here because they created a component boundary (MovieCard) the
+  compiler had nothing to memoize before, and because being explicit means the
+  behavior doesn't silently depend on the compiler staying enabled.
+- The debounce was the one fix Phase 4 actually measured as a real problem
+  (12 requests for one search), and it's the one with a clear, verified fix.

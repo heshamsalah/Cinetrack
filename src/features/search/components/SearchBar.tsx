@@ -1,9 +1,9 @@
-// Phase 3: search feature, deliberately unoptimized.
-// No debounce yet — one request fires per keystroke on purpose.
+// Phase 5: debounced — query state updates instantly (for the TextInput),
+// but the fetch waits 300ms after the last keystroke before firing.
 
 import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Image,
@@ -18,18 +18,28 @@ import { searchMovies } from "../api/searchMovies";
 
 export default function SearchBar() {
   const [query, setQuery] = useState("");
+  const [debouncedQuery, setDebouncedQuery] = useState("");
+
+  // Wait 300ms after the last keystroke before updating debouncedQuery.
+  // Cleanup cancels the pending timer if `query` changes again first.
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedQuery(query);
+    }, 800);
+    return () => clearTimeout(timer);
+  }, [query]);
 
   const { data, isFetching } = useQuery({
-    queryKey: ["search", query],
-    queryFn: () => searchMovies(query),
-    enabled: query.length > 0,
+    queryKey: ["search", debouncedQuery],
+    queryFn: () => searchMovies(debouncedQuery),
+    enabled: debouncedQuery.length > 0,
   });
 
   return (
     <View style={styles.container}>
       <TextInput
         value={query}
-        onChangeText={setQuery}// every keystroke triggers a new search request
+        onChangeText={setQuery}
         placeholder="Search movies..."
         placeholderTextColor="#ffffff88"
         style={styles.input}
@@ -39,7 +49,7 @@ export default function SearchBar() {
         <ActivityIndicator color="#ffffff" style={styles.spinner} />
       )}
 
-      {query.length > 0 && data && (
+      {debouncedQuery.length > 0 && data && (
         <View style={styles.results}>
           {data.map((movie) => (
             <Pressable

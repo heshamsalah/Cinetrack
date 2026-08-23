@@ -4,6 +4,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
+import { useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -19,6 +20,9 @@ import SearchBar from "@/features/search/components/SearchBar";
 import { getPopular } from "../api/getPopular";
 
 export default function PopularMoviesScreen() {
+  // test counter — forces a re-render on tap, to watch what re-renders with it
+  const [count, setCount] = useState(0);
+
   const { data, isLoading, error, fetchNextPage } = useInfiniteQuery({
     queryKey: ["movies", "popular"],
     queryFn: ({ pageParam }) => getPopular(pageParam),
@@ -57,6 +61,9 @@ export default function PopularMoviesScreen() {
         <Ionicons name="film-outline" size={26} color="#ffffff" />
         <Text style={styles.title}>Movies</Text>
       </View>
+      <Pressable onPress={() => setCount(count + 1)}>
+        <Text style={styles.title}>count: {count}</Text>
+      </Pressable>
       <SearchBar />
       <FlatList
         data={movies}

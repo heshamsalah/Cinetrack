@@ -28,10 +28,10 @@ export default function PopularMoviesScreen() {
     staleTime: 60 * 1000,
   });
 
-  const allResults = data?.pages.flatMap((page) => page.results) ?? [];
+  const allResults = data?.pages.flatMap((page) => page.results) ?? []; // data-- is from tanstack it has all fetched pages and looping every render. so we are flattening all the results from all pages into a single array.2 If data is undefined, we default to an empty array.
   const movies = allResults.filter(
     (movie, index) => allResults.findIndex((m) => m.id === movie.id) === index,
-  );
+  ); // nested loop to remove duplicates.
 
   if (isLoading) {
     return (
@@ -64,6 +64,7 @@ export default function PopularMoviesScreen() {
         onEndReachedThreshold={0.5}
         keyExtractor={(movie) => String(movie.id)}
         renderItem={({ item }) => {
+          // START FROM SCRRATCH EVERY FETCH, NO MEMOIZATION
           return (
             <Pressable
               style={styles.card}

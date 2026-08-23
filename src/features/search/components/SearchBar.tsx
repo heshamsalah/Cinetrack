@@ -29,7 +29,7 @@ export default function SearchBar() {
     <View style={styles.container}>
       <TextInput
         value={query}
-        onChangeText={setQuery}
+        onChangeText={setQuery}// every keystroke triggers a new search request
         placeholder="Search movies..."
         placeholderTextColor="#ffffff88"
         style={styles.input}

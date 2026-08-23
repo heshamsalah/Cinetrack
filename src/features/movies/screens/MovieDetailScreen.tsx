@@ -42,7 +42,9 @@ export default function MovieDetailScreen() {
   if (error || !movie) {
     return (
       <View style={styles.centered}>
-        <Text style={styles.errorText}>Something went wrong: {error?.message}</Text>
+        <Text style={styles.errorText}>
+          Something went wrong: {error?.message}
+        </Text>
       </View>
     );
   }

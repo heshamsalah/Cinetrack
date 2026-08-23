@@ -1,4 +1,4 @@
-# PERF-NOTES.md — Phase 4 + Phase 5
+# PERF-NOTES.md — Phase 4 + Phase 5 + Phase 6
 
 ## Perf Monitor (dev mode, physical Android device)
 
@@ -79,3 +79,19 @@
   behavior doesn't silently depend on the compiler staying enabled.
 - The debounce was the one fix Phase 4 actually measured as a real problem
   (12 requests for one search), and it's the one with a clear, verified fix.
+
+## Phase 6 — FlashList
+
+- Swapped `FlatList` → `FlashList` (`@shopify/flash-list` v2) in
+  PopularMoviesScreen. v2 auto-measures items — no `estimatedItemSize` prop
+  needed (that was a v1-only requirement).
+- Skipped manual `FlatList` prop tuning (`initialNumToRender`,
+  `maxToRenderPerBatch`, `windowSize`) — at ~20-40 items on screen, no
+  observable difference either way; not worth the time at this list size.
+- Measured after swap: JS FPS still 55, same as the Phase 4 baseline and
+  same as before the swap. No measurable change from FlashList at this scale.
+- Read on this: the 55 FPS ceiling was likely never the list virtualization
+  to begin with — it predates all of Phase 5 and 6's fixes. Best guess (not
+  confirmed): `Image` doing decode work on the JS thread, which is Phase 7's
+  fix (`expo-image`). FlashList's real advantage shows on much longer lists
+  (hundreds+ items) than this app currently has.

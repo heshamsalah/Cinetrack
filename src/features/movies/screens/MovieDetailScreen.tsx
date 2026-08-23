@@ -1,16 +1,10 @@
 // Phase 3: fetch via TanStack Query instead of manual useEffect/useState.
 
 import { useQuery } from "@tanstack/react-query";
+import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { useLocalSearchParams } from "expo-router";
-import {
-  Image,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { useWatchlist } from "@/features/watchlist/context/watchlist";
 
@@ -18,6 +12,7 @@ import { getMovieDetail } from "../api/getMovieDetail";
 
 export default function MovieDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+
   const {
     data: movie,
     isLoading,
@@ -52,9 +47,12 @@ export default function MovieDetailScreen() {
     <ScrollView style={styles.screen}>
       <Image
         source={{
-          uri: `https://image.tmdb.org/t/p/original${movie.backdrop_path}`,
+          uri: `https://image.tmdb.org/t/p/w780${movie.backdrop_path}`,
         }}
         style={styles.backdrop}
+        cachePolicy="memory-disk"
+        placeholder="#3a0a1a"
+        transition={200}
       />
       <View style={styles.content}>
         <Text style={styles.title}>{movie.title}</Text>

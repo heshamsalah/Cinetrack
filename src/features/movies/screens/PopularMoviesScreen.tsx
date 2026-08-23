@@ -2,12 +2,12 @@
 // Still no memoization, still plain FlatList/<Image>.
 
 import { Ionicons } from "@expo/vector-icons";
+import { FlashList } from "@shopify/flash-list";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import {
   ActivityIndicator,
-  FlatList,
   Pressable,
   StyleSheet,
   Text,
@@ -84,7 +84,7 @@ export default function PopularMoviesScreen() {
         <Text style={styles.title}>count: {count}</Text>
       </Pressable>
       <SearchBar />
-      <FlatList
+      <FlashList
         data={movies}
         onEndReached={handleEndReached}
         onEndReachedThreshold={0.5}

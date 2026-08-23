@@ -1,6 +1,5 @@
 // Phase 3: fetch via TanStack Query instead of manual useEffect/useState.
 
-import MaskedView from "@react-native-masked-view/masked-view";
 import { useQuery } from "@tanstack/react-query";
 import { LinearGradient } from "expo-linear-gradient";
 import { useLocalSearchParams } from "expo-router";
@@ -58,21 +57,8 @@ export default function MovieDetailScreen() {
         style={styles.backdrop}
       />
       <View style={styles.content}>
-        <MaskedView
-          style={styles.titleMask}
-          maskElement={<Text style={styles.title}>{movie.title}</Text>}
-        >
-          <LinearGradient
-            colors={["#800020", "#000000"]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 0 }}
-          >
-            <Text style={[styles.title, styles.titleInvisible]}>
-              {movie.title}
-            </Text>
-          </LinearGradient>
-        </MaskedView>
-        <Text style={styles.meta}>{movie.runtime} min</Text>
+        <Text style={styles.title}>{movie.title}</Text>
+        <Text style={styles.runtime}>{movie.runtime} min</Text>
         <Text style={styles.meta}>
           {movie.genres.map((genre) => genre.name).join(", ")}
         </Text>
@@ -105,7 +91,7 @@ export default function MovieDetailScreen() {
 
 const styles = StyleSheet.create({
   screen: {
-    backgroundColor: "#200109",
+    backgroundColor: "#2c010c",
   },
   centered: {
     flex: 1,
@@ -124,19 +110,16 @@ const styles = StyleSheet.create({
     padding: 16,
     gap: 8,
   },
-  titleMask: {
-    alignSelf: "flex-start",
-    flexDirection: "row",
-  },
   title: {
     fontSize: 26,
     fontWeight: "600",
-  },
-  titleInvisible: {
-    opacity: 0,
+    color: "#ffffff",
   },
   meta: {
-    color: "#ffffff",
+    color: "#aaaaaa",
+  },
+  runtime: {
+    color: "#f5c518",
   },
   overview: {
     marginTop: 8,

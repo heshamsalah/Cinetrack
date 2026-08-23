@@ -4,11 +4,10 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
-import { useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
-  Image,
   Pressable,
   StyleSheet,
   Text,
@@ -18,6 +17,7 @@ import {
 import SearchBar from "@/features/search/components/SearchBar";
 
 import { getPopular } from "../api/getPopular";
+import MovieCard from "../components/MovieCard";
 
 export default function PopularMoviesScreen() {
   // test counter — forces a re-render on tap, to watch what re-renders with it
@@ -32,10 +32,29 @@ export default function PopularMoviesScreen() {
     staleTime: 60 * 1000,
   });
 
-  const allResults = data?.pages.flatMap((page) => page.results) ?? []; // data-- is from tanstack it has all fetched pages and looping every render. so we are flattening all the results from all pages into a single array.2 If data is undefined, we default to an empty array.
-  const movies = allResults.filter(
-    (movie, index) => allResults.findIndex((m) => m.id === movie.id) === index,
-  ); // nested loop to remove duplicates.
+  // useMemo: only redo this work when `data` actually changes (new page fetched),
+  // not on every render (e.g. tapping the test counter above).
+  const movies = useMemo(() => {
+    const allResults = data?.pages.flatMap((page) => page.results) ?? [];
+    // Set-based dedupe: one pass instead of the old nested findIndex (O(n) not O(n^2)).
+    const seenIds = new Set<number>();
+    return allResults.filter((movie) => {
+      if (seenIds.has(movie.id)) return false;
+      seenIds.add(movie.id);
+      return true;
+    });
+  }, [data]);
+
+  // useCallback: same function reference across renders, not a new one each time.
+  const handleEndReached = useCallback(() => {
+    fetchNextPage();
+  }, [fetchNextPage]);
+
+  // useCallback: stable reference passed to every MovieCard, so React.memo can
+  // actually skip re-rendering unchanged rows.
+  const handlePressMovie = useCallback((id: number) => {
+    router.push(`/${id}`);
+  }, []);
 
   if (isLoading) {
     return (
@@ -67,33 +86,12 @@ export default function PopularMoviesScreen() {
       <SearchBar />
       <FlatList
         data={movies}
-        onEndReached={() => fetchNextPage()}
+        onEndReached={handleEndReached}
         onEndReachedThreshold={0.5}
         keyExtractor={(movie) => String(movie.id)}
-        renderItem={({ item }) => {
-          // START FROM SCRRATCH EVERY FETCH, NO MEMOIZATION
-          return (
-            <Pressable
-              style={styles.card}
-              onPress={() => router.push(`/${item.id}`)}
-            >
-              <Image
-                source={{
-                  uri: `https://image.tmdb.org/t/p/original${item.poster_path}`,
-                }}
-                style={styles.poster}
-              />
-              <View style={styles.cardInfo}>
-                <Text numberOfLines={2} style={styles.cardText}>
-                  {item.title}
-                </Text>
-                <Text style={styles.cardText}>
-                  ⭐ {item.vote_average.toFixed(1)}
-                </Text>
-              </View>
-            </Pressable>
-          );
-        }}
+        renderItem={({ item }) => (
+          <MovieCard movie={item} onPress={handlePressMovie} />
+        )}
       />
     </View>
   );
@@ -124,24 +122,6 @@ const styles = StyleSheet.create({
     color: "#ffffff",
   },
   errorText: {
-    color: "#ffffff",
-  },
-  card: {
-    flexDirection: "row",
-    gap: 12,
-    paddingVertical: 8,
-  },
-  poster: {
-    width: 92,
-    height: 138,
-    borderRadius: 4,
-  },
-  cardInfo: {
-    flex: 1,
-    justifyContent: "center",
-    gap: 4,
-  },
-  cardText: {
     color: "#ffffff",
   },
 });

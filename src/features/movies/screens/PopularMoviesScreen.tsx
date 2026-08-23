@@ -2,7 +2,7 @@
 // Still no memoization, still plain FlatList/<Image>.
 
 import { Ionicons } from "@expo/vector-icons";
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
 import {
   ActivityIndicator,
@@ -14,17 +14,24 @@ import {
   View,
 } from "react-native";
 
+import SearchBar from "@/features/search/components/SearchBar";
+
 import { getPopular } from "../api/getPopular";
 
 export default function PopularMoviesScreen() {
-  const {
-    data: movies = [],
-    isLoading,
-    error,
-  } = useQuery({
+  const { data, isLoading, error, fetchNextPage } = useInfiniteQuery({
     queryKey: ["movies", "popular"],
-    queryFn: getPopular,
+    queryFn: ({ pageParam }) => getPopular(pageParam),
+    initialPageParam: 1,
+    getNextPageParam: (lastPage) =>
+      lastPage.page < lastPage.total_pages ? lastPage.page + 1 : undefined,
+    staleTime: 60 * 1000,
   });
+
+  const allResults = data?.pages.flatMap((page) => page.results) ?? [];
+  const movies = allResults.filter(
+    (movie, index) => allResults.findIndex((m) => m.id === movie.id) === index,
+  );
 
   if (isLoading) {
     return (
@@ -37,7 +44,9 @@ export default function PopularMoviesScreen() {
   if (error) {
     return (
       <View style={styles.centered}>
-        <Text style={styles.errorText}>Something went wrong: {error.message}</Text>
+        <Text style={styles.errorText}>
+          Something went wrong: {error.message}
+        </Text>
       </View>
     );
   }
@@ -48,25 +57,35 @@ export default function PopularMoviesScreen() {
         <Ionicons name="film-outline" size={26} color="#ffffff" />
         <Text style={styles.title}>Movies</Text>
       </View>
+      <SearchBar />
       <FlatList
         data={movies}
+        onEndReached={() => fetchNextPage()}
+        onEndReachedThreshold={0.5}
         keyExtractor={(movie) => String(movie.id)}
-        renderItem={({ item }) => (
-          <Pressable style={styles.card} onPress={() => router.push(`/${item.id}`)}>
-            <Image
-              source={{
-                uri: `https://image.tmdb.org/t/p/original${item.poster_path}`,
-              }}
-              style={styles.poster}
-            />
-            <View style={styles.cardInfo}>
-              <Text numberOfLines={2} style={styles.cardText}>
-                {item.title}
-              </Text>
-              <Text style={styles.cardText}>⭐ {item.vote_average.toFixed(1)}</Text>
-            </View>
-          </Pressable>
-        )}
+        renderItem={({ item }) => {
+          return (
+            <Pressable
+              style={styles.card}
+              onPress={() => router.push(`/${item.id}`)}
+            >
+              <Image
+                source={{
+                  uri: `https://image.tmdb.org/t/p/original${item.poster_path}`,
+                }}
+                style={styles.poster}
+              />
+              <View style={styles.cardInfo}>
+                <Text numberOfLines={2} style={styles.cardText}>
+                  {item.title}
+                </Text>
+                <Text style={styles.cardText}>
+                  ⭐ {item.vote_average.toFixed(1)}
+                </Text>
+              </View>
+            </Pressable>
+          );
+        }}
       />
     </View>
   );

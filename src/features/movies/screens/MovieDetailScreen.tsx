@@ -26,6 +26,7 @@ export default function MovieDetailScreen() {
   } = useQuery({
     queryKey: ["movie", id],
     queryFn: () => getMovieDetail(id),
+    staleTime: 60 * 1000,
   });
   const { movieIds, addToWatchlist, removeFromWatchlist } = useWatchlist();
   const isWatchlisted = movieIds.includes(Number(id));

@@ -25,6 +25,7 @@ export default function WatchlistScreen() {
     queries: movieIds.map((id) => ({
       queryKey: ["movie", String(id)],
       queryFn: () => getMovieDetail(id),
+      staleTime: 60 * 1000,
     })),
   });
 

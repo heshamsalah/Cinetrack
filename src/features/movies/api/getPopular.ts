@@ -2,10 +2,16 @@ import axios from "axios";
 
 import { Movie } from "../types";
 
-export function getPopular(): Promise<Movie[]> {
+export type PopularPage = {
+  page: number;
+  results: Movie[];
+  total_pages: number;
+};
+
+export function getPopular(page: number): Promise<PopularPage> {
   return axios
     .get("https://api.themoviedb.org/3/movie/popular", {
-      params: { api_key: process.env.EXPO_PUBLIC_TMDB_KEY },
+      params: { api_key: process.env.EXPO_PUBLIC_TMDB_KEY, page },
     })
-    .then((res) => res.data.results);
+    .then((res) => res.data);
 }

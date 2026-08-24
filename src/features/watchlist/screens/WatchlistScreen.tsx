@@ -44,10 +44,21 @@ export default function WatchlistScreen() {
 
   if (movies.length === 0) {
     return (
-      <View style={styles.centered}>
-        <Text style={styles.emptyText}>
-          Nothing here yet. Add a movie from its detail screen.
-        </Text>
+      <View style={styles.container}>
+        <View style={styles.titleRow}>
+          <View style={styles.titleRowStart}>
+            <Ionicons name="bookmark-outline" size={26} color="#ffffff" />
+            <Text style={styles.title}>Watchlist</Text>
+          </View>
+          <Pressable onPress={() => router.push("/stats")}>
+            <Ionicons name="stats-chart-outline" size={24} color="#ffffff" />
+          </Pressable>
+        </View>
+        <View style={styles.centered}>
+          <Text style={styles.emptyText}>
+            Nothing here yet. Add a movie from its detail screen.
+          </Text>
+        </View>
       </View>
     );
   }
@@ -55,8 +66,13 @@ export default function WatchlistScreen() {
   return (
     <View style={styles.container}>
       <View style={styles.titleRow}>
-        <Ionicons name="bookmark-outline" size={26} color="#ffffff" />
-        <Text style={styles.title}>Watchlist</Text>
+        <View style={styles.titleRowStart}>
+          <Ionicons name="bookmark-outline" size={26} color="#ffffff" />
+          <Text style={styles.title}>Watchlist</Text>
+        </View>
+        <Pressable onPress={() => router.push("/stats")}>
+          <Ionicons name="stats-chart-outline" size={24} color="#0004ff" />
+        </Pressable>
       </View>
       <FlatList
         data={movies}
@@ -104,8 +120,13 @@ const styles = StyleSheet.create({
   titleRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    justifyContent: "space-between",
     marginBottom: 12,
+  },
+  titleRowStart: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
   },
   title: {
     fontSize: 28,

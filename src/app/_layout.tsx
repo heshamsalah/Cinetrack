@@ -12,6 +12,7 @@ export default function RootLayout() {
         <Stack>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="[id]" options={{ title: "Movie" }} />
+          <Stack.Screen name="stats" options={{ title: "My Stats" }} />
         </Stack>
       </WatchlistProvider>
     </QueryClientProvider>

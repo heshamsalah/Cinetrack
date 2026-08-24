@@ -2,6 +2,7 @@
 // manual Promise.all in useEffect. Still one request per saved id.
 
 import { Ionicons } from "@expo/vector-icons";
+import { useIsFocused } from "@react-navigation/native";
 import { useQueries } from "@tanstack/react-query";
 import { router } from "expo-router";
 import {
@@ -20,14 +21,22 @@ import { useWatchlist } from "../context/watchlist";
 
 export default function WatchlistScreen() {
   const { movieIds } = useWatchlist();
+  // NativeTabs mounts every tab eagerly (no lazy option) — this is the only
+  // lever left to stop wasted work on a tab you haven't opened yet.
+  const isFocused = useIsFocused();
 
   const results = useQueries({
     queries: movieIds.map((id) => ({
       queryKey: ["movie", String(id)],
       queryFn: () => getMovieDetail(id),
       staleTime: 60 * 1000,
+      enabled: isFocused,
     })),
   });
+  // Not focused yet — skip the rest of the render entirely, nothing to show.
+  if (!isFocused) {
+    return null;
+  }
 
   const isLoading = results.some((result) => result.isLoading);
   const movies = results

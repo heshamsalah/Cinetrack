@@ -1,18 +1,42 @@
-// Phase 11: deliberately unoptimized — computed fresh on every render,
-// right in the render body, no useMemo, no deferral. Navigate here and
-// watch the screen transition freeze. Fixed 3 ways in the next steps.
+// Phase 11, fix 3/3: startTransition. Marks the heavy stats update as LOW
+// PRIORITY so React keeps other, urgent updates (like the counter below)
+// instantly responsive while it's pending. Note: startTransition alone
+// doesn't chunk work — it's combined with fix 2's chunked computation
+// underneath, since that's what actually stops any single call from
+// blocking. Tap the counter while "Crunching numbers…" is showing — it
+// should respond immediately, proving this screen isn't frozen at all.
 
 import { Ionicons } from "@expo/vector-icons";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { useEffect, useState, useTransition } from "react";
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 
-import { computeStats } from "../utils/computeStats";
+import { computeStatsChunked, Stats } from "../utils/computeStats";
 import { generateFakeWatchlist } from "../utils/generateFakeWatchlist";
 
 const WATCHLIST_SIZE = 5000;
 
 export default function StatsScreen() {
-  const movies = generateFakeWatchlist(WATCHLIST_SIZE);
-  const stats = computeStats(movies);
+  const [stats, setStats] = useState<Stats | null>(null);
+  const [progress, setProgress] = useState(0);
+  const [isPending, startTransition] = useTransition();
+  // demo only — tap while stats are computing to prove this stays instant
+  const [count, setCount] = useState(0);
+
+  useEffect(() => {
+    startTransition(() => {
+      const movies = generateFakeWatchlist(WATCHLIST_SIZE);
+      computeStatsChunked(movies, setStats, (done) => setProgress(done));
+    });
+  }, []);
+
+  const isLoading = isPending || !stats;
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
@@ -24,22 +48,40 @@ export default function StatsScreen() {
         Based on {WATCHLIST_SIZE.toLocaleString()} movies (synthetic)
       </Text>
 
-      <Text style={styles.sectionTitle}>Average rating</Text>
-      <Text style={styles.value}>{stats.averageRating.toFixed(2)} / 10</Text>
-
-      <Text style={styles.sectionTitle}>Genre breakdown</Text>
-      {stats.genreBreakdown.map((row) => (
-        <Text key={row.genre} style={styles.row}>
-          {row.genre}: {row.count}
+      <Pressable style={styles.counterButton} onPress={() => setCount(count + 1)}>
+        <Text style={styles.counterText}>
+          Tap me while loading — count: {count}
         </Text>
-      ))}
+      </Pressable>
 
-      <Text style={styles.sectionTitle}>Decade distribution</Text>
-      {stats.decadeDistribution.map((row) => (
-        <Text key={row.decade} style={styles.row}>
-          {row.decade}s: {row.count}
-        </Text>
-      ))}
+      {isLoading ? (
+        <View style={styles.loading}>
+          <ActivityIndicator color="#ffffff" />
+          <Text style={styles.meta}>
+            Crunching numbers… ({progress.toLocaleString()}/
+            {WATCHLIST_SIZE.toLocaleString()})
+          </Text>
+        </View>
+      ) : (
+        <>
+          <Text style={styles.sectionTitle}>Average rating</Text>
+          <Text style={styles.value}>{stats.averageRating.toFixed(2)} / 10</Text>
+
+          <Text style={styles.sectionTitle}>Genre breakdown</Text>
+          {stats.genreBreakdown.map((row) => (
+            <Text key={row.genre} style={styles.row}>
+              {row.genre}: {row.count}
+            </Text>
+          ))}
+
+          <Text style={styles.sectionTitle}>Decade distribution</Text>
+          {stats.decadeDistribution.map((row) => (
+            <Text key={row.decade} style={styles.row}>
+              {row.decade}s: {row.count}
+            </Text>
+          ))}
+        </>
+      )}
     </ScrollView>
   );
 }
@@ -67,6 +109,21 @@ const styles = StyleSheet.create({
   meta: {
     color: "#aaaaaa",
     marginBottom: 16,
+  },
+  counterButton: {
+    backgroundColor: "#3a0a1a",
+    borderRadius: 8,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    marginBottom: 16,
+  },
+  counterText: {
+    color: "#ffffff",
+  },
+  loading: {
+    marginTop: 8,
+    alignItems: "center",
+    gap: 8,
   },
   sectionTitle: {
     fontSize: 18,

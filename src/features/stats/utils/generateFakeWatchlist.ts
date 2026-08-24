@@ -8,7 +8,7 @@ export type FakeMovie = {
   rating: number;
 };
 
- const GENRES = [
+export const GENRES = [
   "Action",
   "Comedy",
   "Drama",

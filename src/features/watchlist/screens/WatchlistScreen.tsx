@@ -2,7 +2,6 @@
 // manual Promise.all in useEffect. Still one request per saved id.
 
 import { Ionicons } from "@expo/vector-icons";
-import { useIsFocused } from "@react-navigation/native";
 import { useQueries } from "@tanstack/react-query";
 import { router } from "expo-router";
 import {
@@ -23,20 +22,17 @@ export default function WatchlistScreen() {
   const { movieIds } = useWatchlist();
   // NativeTabs mounts every tab eagerly (no lazy option) — this is the only
   // lever left to stop wasted work on a tab you haven't opened yet.
-  const isFocused = useIsFocused();
+  
 
   const results = useQueries({
     queries: movieIds.map((id) => ({
       queryKey: ["movie", String(id)],
       queryFn: () => getMovieDetail(id),
       staleTime: 60 * 1000,
-      enabled: isFocused,
+     
     })),
   });
-  // Not focused yet — skip the rest of the render entirely, nothing to show.
-  if (!isFocused) {
-    return null;
-  }
+   console.log("results", results);
 
   const isLoading = results.some((result) => result.isLoading);
   const movies = results
@@ -60,7 +56,7 @@ export default function WatchlistScreen() {
             <Text style={styles.title}>Watchlist</Text>
           </View>
           <Pressable onPress={() => router.push("/stats")}>
-            <Ionicons name="stats-chart-outline" size={24} color="#ffffff" />
+            <Ionicons name="stats-chart-outline" size={24} color="#f5c518" />
           </Pressable>
         </View>
         <View style={styles.centered}>
@@ -80,7 +76,7 @@ export default function WatchlistScreen() {
           <Text style={styles.title}>Watchlist</Text>
         </View>
         <Pressable onPress={() => router.push("/stats")}>
-          <Ionicons name="stats-chart-outline" size={24} color="#0004ff" />
+          <Ionicons name="stats-chart-outline" size={24} color="#f5c518" />
         </Pressable>
       </View>
       <FlatList
